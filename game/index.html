@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberline Tactics — The Ashen Ford</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: system-ui, "Segoe UI", sans-serif;
+    background: linear-gradient(160deg, #2b1d12, #4a2c14 55%, #2b1d12);
+    color: #fff7e8; min-height: 100vh; padding: 10px 14px;
+  }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 27px; letter-spacing: .4px; color: #ffd98a; text-shadow: 0 2px 0 #7a3c08; }
+  h1 .sub { color: #ffb37a; font-size: 16px; }
+  #objective {
+    background: #7a1f1f; border: 2px solid #ffb37a; border-radius: 10px;
+    padding: 5px 13px; font-weight: 700; font-size: 15.5px;
+  }
+  #roundBadge { background: #14509e; border-radius: 10px; padding: 5px 12px; font-weight: 700; }
+  #turnOrder { display: flex; gap: 6px; align-items: center; margin: 8px 0 4px; flex-wrap: wrap; }
+  #turnOrder .lbl { font-weight: 800; color: #ffd98a; font-size: 14px; margin-right: 2px; }
+  .chip {
+    display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 6px;
+    border-radius: 999px; font-size: 13.5px; font-weight: 700; border: 2px solid transparent;
+    background: #3d2c1a; color: #e8dcc4;
+  }
+  .chip .dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: #fff; }
+  .chip.player { border-color: #3d8bdb; }
+  .chip.enemy { border-color: #c04545; }
+  .chip.now { background: #ffd34d; color: #3a2405; box-shadow: 0 0 0 3px #fff3c4; transform: scale(1.07); }
+  .chip.done { opacity: .42; }
+  .chip.dead { opacity: .28; text-decoration: line-through; }
+  main { display: flex; gap: 12px; align-items: flex-start; }
+  #boardWrap { position: relative; border: 4px solid #7a4a1e; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 34px rgba(0,0,0,.55); flex: none; }
+  canvas { display: block; }
+  #banner {
+    position: absolute; inset: auto 0 46% 0; text-align: center; pointer-events: none;
+    font-size: 44px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #7a1f1f, 0 6px 22px rgba(0,0,0,.7);
+    opacity: 0; transition: opacity .25s;
+  }
+  aside { width: 318px; flex: none; display: flex; flex-direction: column; gap: 9px; }
+  .card { background: rgba(255,248,232,.96); color: #33240f; border-radius: 12px; padding: 11px 13px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  .card h2 { font-size: 17px; margin-bottom: 4px; }
+  .stats { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .stat { background: #f3e3bc; border: 1.5px solid #d9bd7f; border-radius: 8px; padding: 3px 9px; font-size: 13.5px; font-weight: 700; }
+  .stat b { color: #8a4a08; }
+  #previewCard { border: 3px solid #c0392b; }
+  #previewCard .big { font-size: 21px; font-weight: 900; }
+  .hitbar { height: 13px; background: #e5d5ae; border-radius: 7px; overflow: hidden; margin: 5px 0; }
+  .hitbar i { display: block; height: 100%; background: linear-gradient(90deg, #e07b12, #43c93e); }
+  .reason { font-size: 13px; color: #6b4a1e; }
+  button {
+    font: inherit; font-weight: 800; border: 0; border-radius: 10px; cursor: pointer;
+    padding: 10px 12px; background: #e8dcc4; color: #4a2f0d; width: 100%; text-align: left;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.06); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: linear-gradient(180deg, #ffb02e, #e07b12); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  button.armed { background: #c0392b; color: #fff; }
+  .btnrow { display: flex; gap: 8px; }
+  #log { font-size: 13px; line-height: 1.45; max-height: 118px; overflow: hidden; }
+  #log div:first-child { font-weight: 800; }
+  .legend { font-size: 12.5px; line-height: 1.65; }
+  .sw { display: inline-block; width: 13px; height: 13px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 1.5px solid rgba(0,0,0,.3); }
+  #help { font-size: 12.5px; line-height: 1.6; color: #5a4222; }
+  kbd { background: #33240f; color: #ffe9b8; border-radius: 4px; padding: 0 5px; font-family: inherit; font-weight: 700; }
+  #overlay {
+    position: fixed; inset: 0; background: rgba(30,16,6,.72); display: none;
+    place-items: center; z-index: 9;
+  }
+  #overlay .box {
+    background: #fff8e8; color: #33240f; border-radius: 18px; padding: 30px 40px;
+    text-align: center; max-width: 520px; box-shadow: 0 18px 60px rgba(0,0,0,.6);
+  }
+  #overlay h2 { font-size: 40px; margin-bottom: 8px; }
+  #overlay p { font-size: 16.5px; line-height: 1.55; margin-bottom: 16px; }
+  #overlay button { text-align: center; font-size: 17px; }
+</style>
+</head>
+<body>
+<header>
+  <h1> Emberline Tactics <span class="sub">— turn-based grid battles</span></h1>
+  <div id="objective"> Objective</div>
+  <div id="roundBadge">Round 1</div>
+</header>
+<div id="turnOrder"><span class="lbl">TURN ORDER ▸</span></div>
+<main>
+  <div id="boardWrap">
+    <canvas id="board" width="864" height="648"></canvas>
+    <div id="banner"></div>
+  </div>
+  <aside>
+    <div class="card" id="unitCard"></div>
+    <div class="card" id="previewCard" style="display:none"></div>
+    <div class="btnrow">
+      <button id="abilityBtn" class="primary"></button>
+      <button id="waitBtn">Wait / End turn <kbd>Space</kbd></button>
+    </div>
+    <div class="btnrow">
+      <button id="undoBtn">Undo move</button>
+      <button id="restartBtn">Restart map</button>
+      <button id="soundBtn"> Sound</button>
+    </div>
+    <div class="card"><h2> Battle log</h2><div id="log"></div></div>
+    <div class="card legend">
+      <h2> Terrain</h2>
+      <span class="sw" style="background:#7fae56"></span>Pine Forest — cover, −30% to be hit<br>
+      <span class="sw" style="background:#c9a86a"></span>High Hill — +1 range, +10% hit<br>
+      <span class="sw" style="background:#4fb3c9"></span>Shallow Ford — slow (cost 3) · bridge is fast<br>
+      <span class="sw" style="background:#5a3a30"></span>Ember Bed — burns 3 HP at turn end<br>
+      <span class="sw" style="background:#9a8f7d"></span>Broken Wall — blocks moves &amp; shots
+    </div>
+    <div class="card" id="help">
+      <b>How to play:</b> blue tiles = move, red corners = attack range.
+      Click a tile to move, hover an enemy for the damage preview, click to strike.
+      Combos: Archer <b>Marks</b> (+4 dmg) → Mage <b>Nova</b> clusters →
+      Lancer <b>Shoves</b> foes into embers → Blade <b>Shields</b> allies.
+      <kbd>←↑↓→</kbd> cursor · <kbd>Enter</kbd> confirm · <kbd>Tab</kbd> next target ·
+      <kbd>A</kbd> ability · <kbd>Esc</kbd> cancel · <kbd>H</kbd> help
+    </div>
+  </aside>
+</main>
+<div id="overlay"><div class="box">
+  <h2 id="ovTitle"></h2><p id="ovText"></p>
+  <button id="ovBtn" class="primary"></button>
+</div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
